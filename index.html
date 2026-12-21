@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FurFund</title>
+<style>
+  :root { --bg:#fffaf3; --ink:#2b2420; --muted:#7a6f66; --brand:#e0693a; --card:#fff; --line:#eadfd2; --ok:#2f8f5b; --warn:#b4540a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1d1917; --ink:#f3ece4; --muted:#b0a498; --brand:#f08a5d; --card:#27211e; --line:#3a312c; --ok:#5fc08d; --warn:#f0a060; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--ink); }
+  header, main { max-width:900px; margin:0 auto; padding:16px; }
+  h1 { margin:8px 0 0; font-size:28px; } .sub { color:var(--muted); margin:0 0 12px; }
+  nav { display:flex; gap:8px; margin:12px 0; }
+  nav button { padding:8px 16px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; cursor:pointer; font:inherit; }
+  nav button[aria-selected="true"] { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+  input, select, textarea { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; }
+  button.primary { background:var(--brand); color:#fff; border:0; border-radius:10px; padding:10px 18px; font:inherit; cursor:pointer; }
+  .big { font-size:34px; font-weight:700; } .muted { color:var(--muted); font-size:14px; }
+  .banner { background:#fff3cd; color:#5c4400; border-radius:8px; padding:8px 12px; font-size:14px; margin-bottom:12px; }
+  .amounts { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
+  .amounts button { padding:8px 14px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); cursor:pointer; font:inherit; }
+  .amounts button.on { border-color:var(--brand); background:var(--brand); color:#fff; }
+  .hp { position:absolute; left:-9999px; height:0; overflow:hidden; }
+  .ok { color:var(--ok); } .bad { color:var(--warn); }
+  pre { white-space:pre-wrap; background:var(--bg); border:1px solid var(--line); padding:12px; border-radius:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FurFund</h1>
+  <p class="sub">Fundraising pages for rescuers, shelters and pet owners. Sandbox demo: no real payments.</p>
+  <nav role="tablist">
+    <button role="tab" id="t1" aria-selected="true">1. Build a campaign</button>
+    <button role="tab" id="t2" aria-selected="false">2. Supporter page</button>
+    <button role="tab" id="t3" aria-selected="false">3. Sponsor a pet</button>
+  </nav>
+</header>
+<main>
+
+<section id="p1">
+  <div id="modelBanner" class="banner" hidden></div>
+  <div class="card">
+    <div class="grid">
+      <div><label>Pet name</label><input id="name" value="Mochi"></div>
+      <div><label>Species</label><select id="Type"><option value="1">Dog</option><option value="2">Cat</option></select></div>
+      <div><label>Age (months)</label><input id="Age" type="number" min="0" max="240" value="8"></div>
+      <div><label>Gender</label><select id="Gender"><option value="1">Male</option><option value="2">Female</option><option value="3">Mixed / group</option></select></div>
+      <div><label>Size when grown</label><select id="MaturitySize"><option value="1">Small</option><option value="2" selected>Medium</option><option value="3">Large</option><option value="4">Extra large</option></select></div>
+      <div><label>Fur length</label><select id="FurLength"><option value="1">Short</option><option value="2">Medium</option><option value="3">Long</option></select></div>
+      <div><label>Vaccinated</label><select id="Vaccinated"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
+      <div><label>Dewormed</label><select id="Dewormed"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
+      <div><label>Sterilized</label><select id="Sterilized"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
+      <div><label>Health</label><select id="Health"><option value="1">Healthy</option><option value="2">Minor injury</option><option value="3">Serious injury</option></select></div>
+      <div><label>How many pets in this listing</label><input id="Quantity" type="number" min="1" max="20" value="1"></div>
+      <div><label>Adoption fee (USD)</label><input id="Fee" type="number" min="0" value="0"></div>
+      <div><label>Photos</label><input id="PhotoAmt" type="number" min="0" max="30" value="3"></div>
+      <div><label>Videos</label><input id="VideoAmt" type="number" min="0" max="5" value="0"></div>
+    </div>
+    <label style="margin-top:12px">Short story (what happened, what is needed)</label>
+    <textarea id="story" rows="3">Found shivering near a night market. Friendly, loves belly rubs, needs vet care before adoption.</textarea>
+    <p><button class="primary" id="go">Build campaign</button></p>
+  </div>
+
+  <div class="card" id="result" hidden>
+    <div class="grid">
+      <div><div class="muted">Predicted risk of long stay (100+ days)</div><div class="big" id="risk">-</div><div class="muted" id="riskNote"></div></div>
+      <div><div class="muted">Suggested goal</div><div class="big" id="goal">-</div><div class="muted" id="goalNote"></div></div>
+    </div>
+    <h3>Draft campaign text</h3>
+    <pre id="draft"></pre>
+    <p class="muted">Goal amounts use an editable cost table (see COSTS in the page source). They are rule-based estimates, not model predictions.</p>
+  </div>
+</section>
+
+<section id="p2" hidden>
+  <div class="banner">SANDBOX: no card is charged. Checkout is simulated so judges can test without real payments.</div>
+  <div class="card">
+    <h2 id="cTitle">Help Mochi get vet care</h2>
+    <p id="cStory" class="muted"></p>
+    <div class="muted">Raised in this demo session: <b id="raised">$0</b> of <b id="cGoal">$0</b></div>
+    <div class="amounts" id="amts"></div>
+    <div><label>Custom amount (USD)</label><input id="custom" type="number" min="1" max="500" placeholder="e.g. 12"></div>
+    <div class="hp" aria-hidden="true"><label>Leave empty</label><input id="website" tabindex="-1" autocomplete="off"></div>
+    <p><button class="primary" id="donate">Donate (sandbox)</button></p>
+    <div id="msg" class="muted"></div>
+    <details><summary class="muted">Bot-check details (what this page measured)</summary><pre id="botDetails">No attempt yet.</pre></details>
+  </div>
+</section>
+<section id="p3" hidden>
+  <div class="card">
+    <h2>Sponsor a pet</h2>
+    <p class="muted">Demo pets are synthetic (no real listings). The model ranks them by how likely each is to wait 100+ days, so supporters see the pets who need help most first.</p>
+    <label><input type="checkbox" id="randomOrder" style="width:auto"> Show in random order instead (for comparison)</label>
+  </div>
+  <div id="petList"></div>
+</section>
+</main>
+
+<script>
+// ---------- model ----------
+// Demo weights are only a placeholder. Replace with model.json exported by the Kaggle cell.
+const DEMO_MODEL = {
+  features: [["Type","id"],["Age","log1p"],["Gender","id"],["MaturitySize","id"],["FurLength","id"],["Vaccinated","id"],["Dewormed","id"],["Sterilized","id"],["Health","id"],["Quantity","id"],["Fee","log1p"],["PhotoAmt","id"],["VideoAmt","id"],["desc_len","log1p"]].map(([name,transform])=>({name,transform})),
+  mean: [1.5,2.2,1.8,2,1.9,1.8,1.7,1.8,1.05,1.6,2.0,3.5,0.1,5.8],
+  scale:[0.5,1.2,0.7,0.6,0.7,0.8,0.8,0.7,0.3,1.5,1.9,3.0,0.4,0.9],
+  coef: new Array(14).fill(0), intercept: -1.0, base_rate: 0.28, cv_auc: null, demo: true
+};
+let MODEL = DEMO_MODEL;
+
+async function loadModel() {
+  const b = document.getElementById('modelBanner');
+  try {
+    const r = await fetch('model.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const m = await r.json();
+    if (!Array.isArray(m.coef) || m.coef.length !== m.features.length) throw new Error('bad model');
+    MODEL = m;
+    try {
+      const g = await fetch('model_gbm.json', { cache: 'no-store' });
+      if (g.ok) { const gm = await g.json(); if (Array.isArray(gm.trees) && gm.trees.length) GBM = gm; }
+    } catch (e) { /* logistic fallback */ }
+    if (GBM) { b.hidden = false; b.textContent = 'Gradient-boosting model loaded (cross-validated AUC ' + GBM.cv_auc.toFixed(3) + ', ' + GBM.lift_top10.toFixed(2) + 'x better than random at the top 10%).'; }
+    else if (m.cv_auc) { b.hidden = false; b.textContent = 'Model loaded. Cross-validated AUC: ' + m.cv_auc.toFixed(3) + ' (trained in the Kaggle notebook).'; }
+  } catch (e) {
+    b.hidden = false;
+    b.textContent = 'DEMO WEIGHTS: model.json not found, so risk shows the base rate only. Run the Kaggle cell and upload model.json next to this page.';
+  }
+}
+
+function sigmoid(z) { return 1 / (1 + Math.exp(-z)); }
+// Gradient-boosting model (model_gbm.json from the Kaggle notebook). Falls back to the logistic model if absent.
+let GBM = null;
+function gbmScore(x) {
+  let raw = GBM.init_raw;
+  for (const t of GBM.trees) {
+    let n = 0;
+    while (t.left[n] !== -1) n = Math.fround(x[t.feature[n]]) <= t.threshold[n] ? t.left[n] : t.right[n];
+    raw += GBM.learning_rate * t.value[n];
+  }
+  return sigmoid(raw);
+}
+function riskScore(v) {
+  if (GBM) {
+    const x = MODEL.features.map(f => f.transform === 'log1p' ? Math.log1p(Math.max(0, v[f.name])) : v[f.name]);
+    return gbmScore(x);
+  }
+  return linearScore(v);
+}
+function linearScore(v) {
+  let z = MODEL.intercept;
+  MODEL.features.forEach((f, i) => {
+    let x = v[f.name]; if (f.transform === 'log1p') x = Math.log1p(Math.max(0, x));
+    z += MODEL.coef[i] * (x - MODEL.mean[i]) / MODEL.scale[i];
+  });
+  return sigmoid(z);
+}
+
+// ---------- goal heuristic (editable assumptions, USD) ----------
+const COSTS = { vaccination: 25, deworming: 8, sterilization: 60, checkup: 20, minorInjury: 80, seriousInjury: 350, foodPerWeek: 6 };
+function art(n) { return (n === 8 || n === 11 || n === 18 || (n >= 80 && n <= 89)) ? 'an' : 'a'; }
+function suggestGoal(v, risk) {
+  let g = COSTS.checkup;
+  if (v.Vaccinated !== 1) g += COSTS.vaccination;
+  if (v.Dewormed !== 1) g += COSTS.deworming;
+  if (v.Sterilized !== 1) g += COSTS.sterilization;
+  if (v.Health === 2) g += COSTS.minorInjury;
+  if (v.Health === 3) g += COSTS.seriousInjury;
+  const weeks = 3 + Math.round(risk * 10);           // longer expected stay = more food cost
+  g += weeks * COSTS.foodPerWeek;
+  g *= v.Quantity;
+  return { goal: Math.round(g / 10) * 10, weeks };
+}
+
+function readForm() {
+  const n = id => Number(document.getElementById(id).value);
+  const story = document.getElementById('story').value;
+  return { Type:n('Type'), Age:Math.max(0,n('Age')), Gender:n('Gender'), MaturitySize:n('MaturitySize'), FurLength:n('FurLength'),
+    Vaccinated:n('Vaccinated'), Dewormed:n('Dewormed'), Sterilized:n('Sterilized'), Health:n('Health'),
+    Quantity:Math.max(1,n('Quantity')), Fee:Math.max(0,n('Fee')), PhotoAmt:Math.max(0,n('PhotoAmt')), VideoAmt:Math.max(0,n('VideoAmt')),
+    desc_len: story.length };
+}
+
+let CAMPAIGN = null;
+function build() {
+  const v = readForm();
+  const name = document.getElementById('name').value.trim() || 'this pet';
+  const risk = riskScore(v);
+  const { goal, weeks } = suggestGoal(v, risk);
+  const species = v.Type === 1 ? 'dog' : 'cat';
+  const needs = [];
+  if (v.Vaccinated !== 1) needs.push('vaccinations'); if (v.Sterilized !== 1) needs.push('sterilization');
+  if (v.Health > 1) needs.push('treatment for an injury'); needs.push('food and a safe place to stay');
+  const draft = `Help ${name} find a furever home\n\n` + document.getElementById('story').value.trim() +
+    `\n\n${name} is ${art(v.Age)} ${v.Age}-month-old ${species}. Your donation covers ${needs.join(', ')}. Goal: $${goal}.\nEvery dollar goes to ${name}'s care.`;
+  document.getElementById('result').hidden = false;
+  document.getElementById('risk').textContent = (risk * 100).toFixed(0) + '%';
+  document.getElementById('riskNote').textContent = MODEL.demo ? 'Demo weights: shows base rate only.' : 'Base rate in training data: ' + (MODEL.base_rate * 100).toFixed(0) + '%';
+  document.getElementById('goal').textContent = '$' + goal;
+  document.getElementById('goalNote').textContent = 'Includes about ' + weeks + ' weeks of food.';
+  document.getElementById('draft').textContent = draft;
+  CAMPAIGN = { name, goal, story: document.getElementById('story').value.trim(), raised: 0 };
+  setupSupporter();
+}
+
+// ---------- supporter page with sandbox checkout + bot safeguards ----------
+let pageLoadedAt = Date.now(), mouseEvents = 0, chosen = 10, amountsTried = 0;
+['mousemove','touchstart','keydown','scroll'].forEach(ev => window.addEventListener(ev, () => { mouseEvents++; }, { passive: true }));
+
+function setupSupporter() {
+  const c = CAMPAIGN || { name: 'Mochi', goal: 200, story: '', raised: 0 };
+  document.getElementById('cTitle').textContent = 'Help ' + c.name + ' get care';
+  document.getElementById('cStory').textContent = c.story;
+  document.getElementById('cGoal').textContent = '$' + c.goal;
+  document.getElementById('raised').textContent = '$' + c.raised;
+  const box = document.getElementById('amts'); box.innerHTML = '';
+  [5, 10, 25, 50].forEach(a => {
+    const b = document.createElement('button'); b.textContent = '$' + a; if (a === chosen) b.className = 'on';
+    b.onclick = () => { chosen = a; amountsTried++; document.getElementById('custom').value = ''; setupSupporter(); };
+    box.appendChild(b);
+  });
+}
+
+function botScore() {
+  // Rule-based score; thresholds mirror the synthetic bot behaviour in generate_synthetic_donations.py
+  const secs = (Date.now() - pageLoadedAt) / 1000;
+  const hp = document.getElementById('website').value.length > 0;
+  let recent = [];
+  try { recent = JSON.parse(localStorage.getItem('ff_attempts') || '[]').filter(t => Date.now() - t < 60000); } catch (e) {}
+  const s = { fast: secs < 4, fewEvents: mouseEvents < 3, honeypot: hp, burst: recent.length >= 3, manyAmounts: amountsTried > 6 };
+  const score = (s.fast ? 2 : 0) + (s.fewEvents ? 1 : 0) + (s.honeypot ? 4 : 0) + (s.burst ? 3 : 0) + (s.manyAmounts ? 1 : 0);
+  return { score, signals: s, secs: +secs.toFixed(1), events: mouseEvents };
+}
+
+function donate() {
+  const custom = Number(document.getElementById('custom').value);
+  const amount = custom > 0 ? custom : chosen;
+  const msg = document.getElementById('msg');
+  if (!(amount >= 1 && amount <= 500)) { msg.textContent = 'Enter an amount between $1 and $500.'; msg.className = 'bad'; return; }
+  const r = botScore();
+  document.getElementById('botDetails').textContent = JSON.stringify(r, null, 2);
+  try { const a = JSON.parse(localStorage.getItem('ff_attempts') || '[]').filter(t => Date.now() - t < 60000); a.push(Date.now()); localStorage.setItem('ff_attempts', JSON.stringify(a)); } catch (e) {}
+  if (r.score >= 3) { msg.textContent = 'This looks automated, so we did not process it. Wait a moment and try again.'; msg.className = 'bad'; return; }
+  const c = CAMPAIGN || (CAMPAIGN = { name: 'Mochi', goal: 200, story: '', raised: 0 });
+  c.raised += amount; setupSupporter();
+  msg.textContent = 'Sandbox donation of $' + amount + ' recorded. No money moved.'; msg.className = 'ok';
+}
+
+// ---------- wiring ----------
+// ---------- sponsor ranking ----------
+const LABELS = { // [below average, above average]
+  Type:['dog','cat'], Age:['young','older'], Gender:['male','female'], MaturitySize:['smaller size','larger size'],
+  FurLength:['shorter fur','longer fur'], Vaccinated:['vaccinated','not vaccinated'], Dewormed:['dewormed','not dewormed'],
+  Sterilized:['sterilized','not sterilized'], Health:['healthy','health issue'], Quantity:['single pet','several pets in listing'],
+  Fee:['low fee','higher fee'], PhotoAmt:['few photos','many photos'], VideoAmt:['no video','has video'], desc_len:['short description','long description']
+};
+// Only factors that are intuitive and not obvious data quirks are shown as reasons.
+// (The model also uses others, e.g. fur length, which correlate with outcomes without being causal.)
+const EXPLAIN_OK = ['Age', 'PhotoAmt', 'desc_len', 'Health', 'Quantity'];
+// What-if reasons (used when the gradient-boosting model is active): re-score the pet with one
+// factor changed to a typical favourable value and report how many points of risk that would remove.
+// `when` keeps a factor out of the list unless it is actually unfavourable for this pet.
+const WHATIF = {
+  Age:      { val: 4,   label: 'older age',                    when: v => v.Age >= 12 },
+  PhotoAmt: { val: 6,   label: 'few photos',                   when: v => v.PhotoAmt <= 4 },
+  desc_len: { val: 400, label: 'short description',            when: v => v.desc_len < 300 },
+  Health:   { val: 1,   label: 'health issue',                 when: v => v.Health > 1 },
+  Quantity: { val: 1,   label: 'several pets in one listing',  when: v => v.Quantity > 1 },
+};
+function explain(v) {
+  if (!GBM) return linearExplain(v);
+  const base = riskScore(v), out = [];
+  for (const [k, w] of Object.entries(WHATIF)) {
+    if (!w.when(v)) continue;
+    const d = base - riskScore({ ...v, [k]: w.val });
+    if (d > 0.02) out.push({ d, text: w.label + ' (about ' + Math.round(d * 100) + ' pts)' });
+  }
+  return out.sort((a, b) => b.d - a.d).slice(0, 3).map(o => o.text);
+}
+function linearExplain(v) {
+  const parts = MODEL.features.map((f, i) => {
+    let x = v[f.name]; if (f.transform === 'log1p') x = Math.log1p(Math.max(0, x));
+    const z = (x - MODEL.mean[i]) / MODEL.scale[i];
+    return { name: f.name, c: MODEL.coef[i] * z, above: z > 0 };
+  });
+  return parts.filter(p => EXPLAIN_OK.includes(p.name) && p.c > 0.05).sort((a, b) => b.c - a.c).slice(0, 3).map(p => LABELS[p.name][p.above ? 1 : 0]);
+}
+let PETS = null;
+async function loadPets() {
+  if (PETS) return PETS;
+  try { const r = await fetch('pets_demo.json'); PETS = await r.json(); } catch (e) { PETS = []; }
+  return PETS;
+}
+async function renderPets() {
+  const pets = (await loadPets()).map(p => ({ ...p, risk: riskScore(p) }));
+  const box = document.getElementById('petList');
+  if (!pets.length) { box.innerHTML = '<div class="card muted">pets_demo.json not found. Put it next to this page.</div>'; return; }
+  if (document.getElementById('randomOrder').checked) pets.sort(() => Math.random() - 0.5);
+  else pets.sort((a, b) => b.risk - a.risk);
+  box.innerHTML = '';
+  pets.slice(0, 12).forEach((p, idx) => {
+    const d = document.createElement('div'); d.className = 'card';
+    const why = explain(p);
+    const goal = suggestGoal(p, p.risk).goal;
+    d.innerHTML = '<div class="grid"><div><b>#' + (idx + 1) + ' ' + p.name + '</b><div class="muted">' + (p.Type === 1 ? 'Dog' : 'Cat') + ', ' + p.Age + ' months</div></div>' +
+      '<div><div class="muted">Risk of 100+ day wait</div><b>' + (p.risk * 100).toFixed(0) + '%</b></div>' +
+      '<div><div class="muted">Suggested goal</div><b>$' + goal + '</b></div></div>' +
+      '<div class="muted" style="margin:8px 0">Why: ' + (why.length ? why.join(', ') : 'no strong risk factors') + ' <span title="Points of predicted risk that would disappear if this factor were typical. Statistical patterns in past data, not causes.">(what-if, not causes)</span></div>';
+    const b = document.createElement('button'); b.className = 'primary'; b.textContent = 'Sponsor ' + p.name + ' (sandbox)';
+    b.onclick = () => { CAMPAIGN = { name: p.name, goal, story: p.name + ' is ' + art(p.Age) + ' ' + p.Age + '-month-old ' + (p.Type === 1 ? 'dog' : 'cat') + ' who needs care.', raised: 0 }; show(2); };
+    d.appendChild(b); box.appendChild(d);
+  });
+}
+
+function show(tab) {
+  [1, 2, 3].forEach(n => {
+    document.getElementById('p' + n).hidden = tab !== n;
+    document.getElementById('t' + n).setAttribute('aria-selected', tab === n);
+  });
+  if (tab === 2) { pageLoadedAt = Date.now(); mouseEvents = 0; setupSupporter(); }
+  if (tab === 3) renderPets();
+}
+document.getElementById('t1').onclick = () => show(1);
+document.getElementById('t2').onclick = () => show(2);
+document.getElementById('t3').onclick = () => show(3);
+document.getElementById('randomOrder').onchange = renderPets;
+document.getElementById('go').onclick = build;
+document.getElementById('donate').onclick = donate;
+// typing a custom amount deselects the preset buttons, so what is highlighted is what gets donated
+document.getElementById('custom').oninput = () => { if (document.getElementById('custom').value !== '') { chosen = 0; setupSupporter(); } };
+loadModel();
+</script>
+</body>
+</html>
