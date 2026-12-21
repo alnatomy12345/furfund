@@ -30,7 +30,7 @@ skf = StratifiedKFold(5, shuffle=True, random_state=42)
 models = {
     "majority baseline": DummyClassifier(strategy="prior"),
     "logistic (exportable)": make_pipeline(StandardScaler(), LogisticRegression(C=0.5, max_iter=2000)),
-    "hist gbm": HistGradientBoostingClassifier(max_depth=5, learning_rate=0.06, max_iter=250),
+    "hist gbm": HistGradientBoostingClassifier(max_depth=5, learning_rate=0.06, max_iter=250, random_state=42),
 }
 oof = {}
 for name, m in models.items():
