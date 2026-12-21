@@ -133,7 +133,7 @@ def site_rules_score(M):
 
 models = {
     "logistic (exportable)": lambda: make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000)),
-    "hist gbm": lambda: HistGradientBoostingClassifier(max_depth=4, learning_rate=0.08, max_iter=150),
+    "hist gbm": lambda: HistGradientBoostingClassifier(max_depth=4, learning_rate=0.08, max_iter=150, random_state=42),
 }
 oof = {k: np.zeros(len(y)) for k in models}
 oof_s = {k: np.zeros(len(y)) for k in models}
